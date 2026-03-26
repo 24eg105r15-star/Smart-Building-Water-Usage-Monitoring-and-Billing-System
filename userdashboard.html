@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>User Dashboard - Smart Water System</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="sidebar">
+    <h2>💧 Water Panel</h2>
+    <a href="userdashboard.html">Dashboard</a>
+    <a href="usage.html">My Usage</a>
+    <a href="billing.html">My Bills</a>
+    <a href="notifications.html">Notifications</a>
+    <a href="profile.html">Profile</a>
+    <a href="login.html" class="logout-btn">Logout</a>
+</div>
+
+<div class="main">
+    <div class="header">
+        <h1>Welcome User</h1>
+        <p>Smart Building Water Monitoring and Billing System</p>
+    </div>
+
+    <div class="cards">
+        <div class="card">
+            <h3>Motor Control</h3>
+            <button id="motorBtn" class="motor-btn off" onclick="toggleMotor()">Motor OFF</button>
+        </div>
+        <div class="card">
+            <h3>Daily Usage</h3>
+            <p id="dailyUsage">0 L</p>
+        </div>
+        <div class="card">
+            <h3>Monthly Usage</h3>
+            <p id="monthlyUsage">0 L</p>
+        </div>
+        <div class="card">
+            <h3>Bill Amount</h3>
+            <p id="billAmount">₹0</p>
+        </div>
+    </div>
+
+    <div class="top-section">
+        <div class="tank-card">
+            <h3>Water Tank Level</h3>
+            <div class="tank">
+                <div class="water" id="waterLevel">
+                    <div class="wave"></div>
+                    <div class="wave wave2"></div>
+                </div>
+            </div>
+            <div class="tank-label" id="tankPercent">20%</div>
+        </div>
+
+        <div class="graph-wrapper">
+            <div class="graph-card">
+                <h3>Daily Usage Graph</h3>
+                <canvas id="dailyChart"></canvas>
+            </div>
+            <div class="graph-card">
+                <h3>Monthly Usage Graph</h3>
+                <canvas id="monthlyChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="notice" id="motorStatus">Motor is OFF</div>
+</div>
+<script>
+let motorOn = false;
+let dailyUsage = parseInt(localStorage.getItem("dailyUsage")) || 0;
+let monthlyUsage = parseInt(localStorage.getItem("monthlyUsage")) || 0;
+let tankLevel = parseInt(localStorage.getItem("tankLevel")) || 20;
+
+let dailyLabels = JSON.parse(localStorage.getItem("dailyLabels")) || [];
+let dailyData = JSON.parse(localStorage.getItem("dailyData")) || [];
+
+let monthlyLabels = ["Week 1","Week 2","Week 3","Week 4"];
+let monthlyData = JSON.parse(localStorage.getItem("monthlyData")) || [0,0,0,0];
+
+document.getElementById("dailyUsage").innerText = dailyUsage + " L";
+document.getElementById("monthlyUsage").innerText = monthlyUsage + " L";
+document.getElementById("billAmount").innerText = "₹" + (monthlyUsage * 2);
+document.getElementById("waterLevel").style.height = tankLevel + "%";
+document.getElementById("tankPercent").innerText = tankLevel + "%";
+
+const dailyChart = new Chart(document.getElementById("dailyChart"), {
+    type: "line",
+    data: {
+        labels: dailyLabels,
+        datasets: [{
+            label: "Daily Usage (L)",
+            data: dailyData,
+            borderColor: "#0096c7",
+            backgroundColor: "rgba(0,180,216,0.2)",
+            fill: true,
+            tension: 0.3,
+            borderWidth: 3
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false
+    }
+});
+
+const monthlyChart = new Chart(document.getElementById("monthlyChart"), {
+    type: "bar",
+    data: {
+        labels: monthlyLabels,
+        datasets: [{
+            label: "Monthly Usage (L)",
+            data: monthlyData,
+            backgroundColor: ["#90e0ef","#48cae4","#00b4d8","#0077b6"],
+            borderColor: "#023e8a",
+            borderWidth: 1
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false
+    }
+});
+
+function saveUsageLog(usedWater){
+    let logs = JSON.parse(localStorage.getItem("usageLogs")) || [];
+
+    let now = new Date();
+    let date = now.toLocaleDateString();
+    let time = now.toLocaleTimeString();
+
+    logs.push({
+        date: date,
+        time: time,
+        usage: usedWater + " L"
+    });
+
+    // no limit here
+    localStorage.setItem("usageLogs", JSON.stringify(logs));
+}
+
+function toggleMotor(){
+    motorOn = !motorOn;
+    const btn = document.getElementById("motorBtn");
+    const status = document.getElementById("motorStatus");
+
+    if(motorOn){
+        btn.innerText = "Motor ON";
+        btn.classList.remove("off");
+        btn.classList.add("on");
+        status.innerText = "Motor is ON - Water is flowing";
+        localStorage.setItem("motorStatusText", "Motor is currently ON and water flow is active.");
+    }else{
+        btn.innerText = "Motor OFF";
+        btn.classList.remove("on");
+        btn.classList.add("off");
+        status.innerText = "Motor is OFF";
+        localStorage.setItem("motorStatusText", "Motor is currently OFF and water flow has stopped.");
+    }
+}
+
+function updateTank(){
+    if(motorOn){
+        tankLevel += Math.floor(Math.random() * 4) + 1;
+        if(tankLevel > 100) tankLevel = 100;
+    }else{
+        tankLevel -= 1;
+        if(tankLevel < 10) tankLevel = 10;
+    }
+
+    document.getElementById("waterLevel").style.height = tankLevel + "%";
+    document.getElementById("tankPercent").innerText = tankLevel + "%";
+    localStorage.setItem("tankLevel", tankLevel);
+}
+
+function updateUsage(){
+    if(motorOn){
+        let water = Math.floor(Math.random() * 15) + 5;
+        dailyUsage += water;
+        monthlyUsage += water;
+
+        document.getElementById("dailyUsage").innerText = dailyUsage + " L";
+        document.getElementById("monthlyUsage").innerText = monthlyUsage + " L";
+        document.getElementById("billAmount").innerText = "₹" + (monthlyUsage * 2);
+
+        let time = new Date().toLocaleTimeString();
+        dailyLabels.push(time);
+        dailyData.push(dailyUsage);
+
+        // chart limit only, not table/log limit
+        if(dailyLabels.length > 8){
+            dailyLabels.shift();
+            dailyData.shift();
+        }
+
+        dailyChart.update();
+
+        if(monthlyUsage <= 100){
+            monthlyData[0] = monthlyUsage;
+            monthlyData[1] = 0;
+            monthlyData[2] = 0;
+            monthlyData[3] = 0;
+        }else if(monthlyUsage <= 200){
+            monthlyData[0] = 100;
+            monthlyData[1] = monthlyUsage - 100;
+            monthlyData[2] = 0;
+            monthlyData[3] = 0;
+        }else if(monthlyUsage <= 300){
+            monthlyData[0] = 100;
+            monthlyData[1] = 100;
+            monthlyData[2] = monthlyUsage - 200;
+            monthlyData[3] = 0;
+        }else{
+            monthlyData[0] = 100;
+            monthlyData[1] = 100;
+            monthlyData[2] = 100;
+            monthlyData[3] = monthlyUsage - 300;
+        }
+
+        monthlyChart.update();
+
+        // save logs for usage page
+        saveUsageLog(water);
+
+        // persist dashboard values
+        localStorage.setItem("dailyUsage", dailyUsage);
+        localStorage.setItem("monthlyUsage", monthlyUsage);
+        localStorage.setItem("dailyLabels", JSON.stringify(dailyLabels));
+        localStorage.setItem("dailyData", JSON.stringify(dailyData));
+        localStorage.setItem("monthlyData", JSON.stringify(monthlyData));
+    }
+}
+
+setInterval(() => {
+    updateUsage();
+    updateTank();
+}, 3000);
+</script>
+</body>
+</html>

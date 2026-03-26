@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Usage Page</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="sidebar">
+    <h2>💧 Water Panel</h2>
+    <a href="userdashboard.html">Dashboard</a>
+    <a href="usage.html">My Usage</a>
+    <a href="billing.html">My Bills</a>
+    <a href="notifications.html">Notifications</a>
+    <a href="profile.html">Profile</a>
+    <a href="login.html" class="logout-btn">Logout</a>
+</div>
+<div class="main">
+    <div class="header">
+        <h1>Water Usage Logs</h1>
+    </div>
+
+    <div class="table-box">
+        <table>
+            <thead>
+                <tr>
+                    <th>S.No</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Water Usage</th>
+                </tr>
+            </thead>
+            <tbody id="usageTableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+let logs = JSON.parse(localStorage.getItem("usageLogs")) || [];
+let tableBody = document.getElementById("usageTableBody");
+
+if(logs.length === 0){
+    tableBody.innerHTML = `
+        <tr>
+            <td colspan="4" class="no-data">No usage records available</td>
+        </tr>
+    `;
+}else{
+    logs.forEach((log, index) => {
+        tableBody.innerHTML += `
+            <tr>
+                <td>${index + 1}</td>
+                <td>${log.date}</td>
+                <td>${log.time}</td>
+                <td>${log.usage}</td>
+            </tr>
+        `;
+    });
+}
+</script>
+
+</body>
+</html>

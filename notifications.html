@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Notifications - Smart Water System</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.notifications-container{
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+}
+
+.notification-card{
+    background:linear-gradient(180deg,#ffffff,#f1fbff);
+    border:1px solid #d6f3ff;
+    border-radius:18px;
+    padding:20px;
+    box-shadow:0 8px 18px rgba(0,119,182,0.12);
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:15px;
+}
+
+.notification-left{
+    flex:1;
+}
+
+.notification-title{
+    color:#0077b6;
+    font-size:18px;
+    font-weight:bold;
+    margin-bottom:8px;
+}
+
+.notification-message{
+    color:#045a8d;
+    font-size:15px;
+    line-height:1.6;
+}
+
+.notification-time{
+    color:#023e8a;
+    font-size:13px;
+    white-space:nowrap;
+    font-weight:600;
+}
+
+.notification-tag{
+    display:inline-block;
+    margin-top:10px;
+    padding:6px 12px;
+    border-radius:20px;
+    font-size:13px;
+    font-weight:600;
+}
+
+.tag-info{
+    background:#dff6ff;
+    color:#0077b6;
+}
+
+.tag-success{
+    background:#d8f3dc;
+    color:#2d6a4f;
+}
+
+.tag-warning{
+    background:#fff3cd;
+    color:#9c6f00;
+}
+
+.tag-danger{
+    background:#ffe5e5;
+    color:#d62828;
+}
+
+.empty-box{
+    background:linear-gradient(180deg,#ffffff,#f1fbff);
+    border:1px solid #d6f3ff;
+    border-radius:18px;
+    padding:30px;
+    text-align:center;
+    color:#023e8a;
+    box-shadow:0 8px 18px rgba(0,119,182,0.12);
+}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+    <h2>💧 User</h2>
+    <a href="userdashboard.html">Dashboard</a>
+    <a href="usage.html">Usage</a>
+    <a href="billing.html">Billing</a>
+    <a href="notifications.html">Notifications</a>
+    <a href="profile.html">Profile</a>
+    <a href="login.html" class="logout-btn">Logout</a>
+</div>
+
+<div class="main">
+    <div class="header">
+        <h1>Notifications</h1>
+        <p>Water usage, billing, payment and system alerts</p>
+    </div>
+
+    <div id="notificationsList" class="notifications-container"></div>
+</div>
+
+<script>
+function getCurrentUserData(){
+    let currentUser = localStorage.getItem("currentUser");
+    let users = JSON.parse(localStorage.getItem("waterUsers")) || [];
+    return users.find(user => user.username === currentUser);
+}
+
+function buildNotifications(){
+    let notifications = [];
+    let user = getCurrentUserData();
+    let logs = JSON.parse(localStorage.getItem("usageLogs")) || [];
+
+    if(user){
+        if((user.dailyUsage || 0) > 100){
+            notifications.push({
+                title: "High Water Usage Alert",
+                message: `Your daily water usage has reached ${user.dailyUsage} litres. Please monitor your consumption.`,
+                time: new Date().toLocaleString(),
+                tag: "High Usage",
+                tagClass: "tag-warning"
+            });
+        }
+
+        if((user.bill || 0) > 0){
+            notifications.push({
+                title: "Bill Generated",
+                message: `Your water bill of ₹${user.bill} has been generated for meter ${user.meterNo || "-"}.`,
+                time: user.date || new Date().toLocaleDateString(),
+                tag: "Billing",
+                tagClass: "tag-info"
+            });
+        }
+
+        if(user.status === "Paid"){
+            notifications.push({
+                title: "Payment Successful",
+                message: `Your bill payment has been completed successfully. Remaining amount is ₹${user.remaining || 0}.`,
+                time: new Date().toLocaleString(),
+                tag: "Paid",
+                tagClass: "tag-success"
+            });
+        }
+
+        if(user.status === "Unpaid" && (user.remaining || 0) > 0){
+            notifications.push({
+                title: "Payment Reminder",
+                message: `You have a pending water bill of ₹${user.remaining}. Please complete the payment.`,
+                time: new Date().toLocaleString(),
+                tag: "Unpaid",
+                tagClass: "tag-danger"
+            });
+        }
+    }
+
+    if(logs.length > 0){
+        let lastLog = logs[logs.length - 1];
+        notifications.push({
+            title: "Latest Usage Update",
+            message: `Water usage recorded: ${lastLog.usage} on ${lastLog.date} at ${lastLog.time}.`,
+            time: `${lastLog.date} ${lastLog.time}`,
+            tag: "Usage Log",
+            tagClass: "tag-info"
+        });
+    }
+
+    let motorStatus = localStorage.getItem("motorStatusText");
+    if(motorStatus){
+        notifications.push({
+            title: "Motor Status",
+            message: motorStatus,
+            time: new Date().toLocaleString(),
+            tag: "System",
+            tagClass: "tag-info"
+        });
+    }
+
+    return notifications.reverse();
+}
+
+function renderNotifications(){
+    let list = document.getElementById("notificationsList");
+    let notifications = buildNotifications();
+
+    if(notifications.length === 0){
+        list.innerHTML = `
+            <div class="empty-box">
+                <h3>No Notifications Available</h3>
+                <p style="margin-top:10px;">Notifications will appear here based on water usage, billing and payment activities.</p>
+            </div>
+        `;
+        return;
+    }
+
+    list.innerHTML = "";
+
+    notifications.forEach(notification => {
+        list.innerHTML += `
+            <div class="notification-card">
+                <div class="notification-left">
+                    <div class="notification-title">${notification.title}</div>
+                    <div class="notification-message">${notification.message}</div>
+                    <span class="notification-tag ${notification.tagClass}">${notification.tag}</span>
+                </div>
+                <div class="notification-time">${notification.time}</div>
+            </div>
+        `;
+    });
+}
+
+renderNotifications();
+</script>
+
+</body>
+</html>

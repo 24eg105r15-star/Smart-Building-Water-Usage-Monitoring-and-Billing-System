@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Profile - Smart Water System</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.profile-layout{
+    display:flex;
+    flex-wrap:wrap;
+    gap:20px;
+}
+
+.profile-card{
+    flex:1 1 320px;
+    background:linear-gradient(180deg,#ffffff,#f1fbff);
+    border:1px solid #d6f3ff;
+    border-radius:18px;
+    padding:22px;
+    box-shadow:0 8px 18px rgba(0,119,182,0.12);
+}
+
+.profile-card h3{
+    margin-bottom:15px;
+    color:#0077b6;
+}
+
+.profile-line{
+    padding:10px 0;
+    border-bottom:1px solid rgba(0,119,182,0.12);
+    color:#045a8d;
+    font-size:16px;
+}
+
+.profile-line:last-child{
+    border-bottom:none;
+}
+
+.profile-value{
+    color:#023e8a;
+    font-weight:600;
+}
+
+.status-paid{
+    color:green;
+    font-weight:bold;
+}
+
+.status-unpaid{
+    color:red;
+    font-weight:bold;
+}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+    <h2>💧 Admin</h2>
+    <a href="admindashboard.html">Dashboard</a>
+    <a href="adminprofile.html">Profile</a>
+    <a href="login.html" class="logout-btn" onclick="logoutAdmin()">Logout</a>
+</div>
+
+<div class="main">
+    <div class="header">
+        <h1>Admin Profile</h1>
+        <p>View admin account and system overview</p>
+    </div>
+
+    <div class="profile-layout">
+        <div class="profile-card">
+            <h3>Admin Details</h3>
+            <div class="profile-line"><b>Name:</b> <span class="profile-value">Admin</span></div>
+            <div class="profile-line"><b>Role:</b> <span class="profile-value">System Administrator</span></div>
+            <div class="profile-line"><b>System:</b> <span class="profile-value">Smart Building Water Monitoring and Billing System</span></div>
+            <div class="profile-line"><b>Access:</b> <span class="profile-value">User Monitoring, Billing and Payment Overview</span></div>
+        </div>
+
+        <div class="profile-card">
+            <h3>System Summary</h3>
+            <div class="profile-line"><b>Total Users:</b> <span class="profile-value" id="totalUsers">0</span></div>
+            <div class="profile-line"><b>Paid Users:</b> <span class="profile-value status-paid" id="paidUsers">0</span></div>
+            <div class="profile-line"><b>Unpaid Users:</b> <span class="profile-value status-unpaid" id="unpaidUsers">0</span></div>
+            <div class="profile-line"><b>Total Collected Amount:</b> <span class="profile-value" id="collectedAmount">₹0</span></div>
+            <div class="profile-line"><b>Total Remaining Amount:</b> <span class="profile-value" id="remainingAmount">₹0</span></div>
+        </div>
+    </div>
+</div>
+
+<script>
+function loadAdminProfile(){
+    let users = JSON.parse(localStorage.getItem("waterUsers")) || [];
+
+    let totalUsers = users.length;
+    let paidUsers = 0;
+    let unpaidUsers = 0;
+    let collectedAmount = 0;
+    let remainingAmount = 0;
+
+    users.forEach(user => {
+        if(user.status === "Paid"){
+            paidUsers++;
+            collectedAmount += Number(user.bill || 0);
+        }else{
+            unpaidUsers++;
+        }
+
+        remainingAmount += Number(user.remaining || 0);
+    });
+
+    document.getElementById("totalUsers").innerText = totalUsers;
+    document.getElementById("paidUsers").innerText = paidUsers;
+    document.getElementById("unpaidUsers").innerText = unpaidUsers;
+    document.getElementById("collectedAmount").innerText = "₹" + collectedAmount;
+    document.getElementById("remainingAmount").innerText = "₹" + remainingAmount;
+}
+
+function logoutAdmin(){
+    localStorage.removeItem("currentAdmin");
+}
+
+loadAdminProfile();
+</script>
+
+</body>
+</html>

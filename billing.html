@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Billing Page</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.billing-layout{
+    display:flex;
+    flex-wrap:wrap;
+    gap:20px;
+}
+
+.billing-card{
+    flex:1 1 420px;
+    background:linear-gradient(180deg,#ffffff,#effbff);
+    border:1px solid #d6f3ff;
+    border-radius:18px;
+    padding:22px;
+    box-shadow:0 8px 18px rgba(0,119,182,0.12);
+}
+
+.billing-card h3{
+    color:#0077b6;
+    margin-bottom:18px;
+}
+
+.input-group{
+    margin-bottom:15px;
+}
+
+.input-group label{
+    display:block;
+    margin-bottom:8px;
+    color:#023e8a;
+    font-weight:600;
+}
+
+.input-group input{
+    width:100%;
+    padding:12px 14px;
+    border:1px solid #bde7f7;
+    border-radius:12px;
+    outline:none;
+    background:#ffffff;
+    color:#023e8a;
+    font-size:15px;
+}
+
+.button-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-top:10px;
+}
+
+.primary-btn{
+    background:linear-gradient(90deg,#00b4d8,#0077b6);
+}
+
+.success-btn{
+    background:linear-gradient(90deg,#38b000,#2d6a4f);
+}
+
+.secondary-btn{
+    background:linear-gradient(90deg,#6c757d,#495057);
+}
+
+.bill-box{
+    background:#e0f7ff;
+    color:#014f86;
+    padding:18px;
+    border-left:6px solid #00b4d8;
+    border-radius:12px;
+    line-height:1.9;
+    min-height:280px;
+}
+
+.bill-box h4{
+    color:#0077b6;
+    margin-bottom:10px;
+}
+
+.bill-line{
+    padding:4px 0;
+    border-bottom:1px solid rgba(0,119,182,0.12);
+}
+
+.bill-line:last-child{
+    border-bottom:none;
+}
+
+.paid-text{
+    color:#2d6a4f;
+    font-weight:bold;
+}
+
+.unpaid-text{
+    color:#d62828;
+    font-weight:bold;
+}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+    <h2>💧 Water Panel</h2>
+    <a href="userdashboard.html">Dashboard</a>
+    <a href="usage.html">My Usage</a>
+    <a href="billing.html">My Bills</a>
+    <a href="notifications.html">Notifications</a>
+    <a href="profile.html">Profile</a>
+    <a href="login.html" class="logout-btn">Logout</a>
+</div>
+<div class="main">
+    <div class="header">
+        <h1>Water Billing</h1>
+        <p>Enter details, generate bill, download and pay</p>
+    </div>
+
+    <div class="billing-layout">
+        <div class="billing-card">
+            <h3>Enter Billing Details</h3>
+
+            <div class="input-group">
+                <label for="userName">User Name</label>
+                <input type="text" id="userName" placeholder="Enter user name">
+            </div>
+
+            <div class="input-group">
+                <label for="meterId">Meter ID</label>
+                <input type="text" id="meterId" placeholder="Enter meter ID">
+            </div>
+
+            <div class="input-group">
+                <label for="billDate">Date</label>
+                <input type="date" id="billDate">
+            </div>
+
+            <div class="input-group">
+                <label for="dailyUsage">Daily Usage (Litres)</label>
+                <input type="number" id="dailyUsage" placeholder="Enter daily usage">
+            </div>
+
+            <div class="input-group">
+                <label for="monthlyUsage">Monthly Usage (Litres)</label>
+                <input type="number" id="monthlyUsage" placeholder="Enter monthly usage">
+            </div>
+
+            <div class="input-group">
+                <label for="tariffRate">Tariff Rate (₹ per litre)</label>
+                <input type="number" id="tariffRate" placeholder="Enter tariff rate" value="2">
+            </div>
+
+            <div class="button-row">
+                <button class="primary-btn" onclick="generateBill()">Generate Bill</button>
+                <button class="secondary-btn" onclick="downloadBill()">Download Bill</button>
+                <button class="success-btn" onclick="payBill()">Pay Now</button>
+            </div>
+        </div>
+<div class="billing-card" id="billCard" style="display:none;">
+    <h3>Generated Bill</h3>
+    <div class="bill-box" id="billBox"></div>
+</div>
+       </div>
+
+<script>
+let billData = null;
+
+document.getElementById("billDate").value = new Date().toISOString().split("T")[0];
+
+function generateBill(){
+    const userName = document.getElementById("userName").value.trim();
+    const meterId = document.getElementById("meterId").value.trim();
+    const billDate = document.getElementById("billDate").value;
+    const dailyUsage = parseFloat(document.getElementById("dailyUsage").value);
+    const monthlyUsage = parseFloat(document.getElementById("monthlyUsage").value);
+    const tariffRate = parseFloat(document.getElementById("tariffRate").value);
+
+    if(
+        userName === "" ||
+        meterId === "" ||
+        billDate === "" ||
+        isNaN(dailyUsage) || dailyUsage < 0 ||
+        isNaN(monthlyUsage) || monthlyUsage < 0 ||
+        isNaN(tariffRate) || tariffRate <= 0
+    ){
+        alert("Please enter all details correctly.");
+        return;
+    }
+
+    const billAmount = monthlyUsage * tariffRate;
+
+    billData = {
+        userName,
+        meterId,
+        billDate,
+        dailyUsage,
+        monthlyUsage,
+        tariffRate,
+        billAmount,
+        remainingAmount: billAmount,
+        paymentStatus: "Unpaid"
+    };
+
+    // ✅ SHOW FULL CARD
+    document.getElementById("billCard").style.display = "block";
+    updateBillCard();
+    saveToAdminDashboard();
+}
+
+function updateBillCard(){
+    if(!billData) return;
+
+    document.getElementById("billBox").innerHTML = `
+        <h4>Bill Summary</h4>
+        <div class="bill-line"><b>User Name:</b> ${billData.userName}</div>
+        <div class="bill-line"><b>Meter ID:</b> ${billData.meterId}</div>
+        <div class="bill-line"><b>Date:</b> ${billData.billDate}</div>
+        <div class="bill-line"><b>Daily Usage:</b> ${billData.dailyUsage} L</div>
+        <div class="bill-line"><b>Monthly Usage:</b> ${billData.monthlyUsage} L</div>
+        <div class="bill-line"><b>Tariff Rate:</b> ₹${billData.tariffRate} / litre</div>
+        <div class="bill-line"><b>Bill Amount:</b> ₹${billData.billAmount}</div>
+        <div class="bill-line"><b>Remaining Amount:</b> ₹${billData.remainingAmount}</div>
+        <div class="bill-line"><b>Payment Status:</b> <span class="${billData.paymentStatus === 'Paid' ? 'paid-text' : 'unpaid-text'}">${billData.paymentStatus}</span></div>
+    `;
+}
+
+function payBill(){
+    if(!billData){
+        alert("Please generate the bill first.");
+        return;
+    }
+
+    billData.remainingAmount = 0;
+    billData.paymentStatus = "Paid";
+
+    updateBillCard();
+    saveToAdminDashboard();
+    alert("Payment successful.");
+}
+
+function downloadBill(){
+    if(!billData){
+        alert("Please generate the bill first.");
+        return;
+    }
+
+    const printWindow = window.open("", "_blank", "width=900,height=700");
+
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Water Bill</title>
+        <style>
+            *{
+                box-sizing:border-box;
+                font-family:"Segoe UI",sans-serif;
+            }
+
+            body{
+                margin:0;
+                padding:30px;
+                background:#f4fbff;
+                color:#023e8a;
+            }
+
+            .invoice{
+                max-width:850px;
+                margin:auto;
+                background:#ffffff;
+                border:2px solid #bde7f7;
+                border-radius:18px;
+                overflow:hidden;
+                box-shadow:0 8px 24px rgba(0,119,182,0.12);
+            }
+
+            .invoice-header{
+                background:linear-gradient(180deg,#023e8a,#0077b6,#00b4d8);
+                color:white;
+                padding:25px;
+            }
+
+            .invoice-header h1{
+                margin:0 0 8px 0;
+                font-size:30px;
+            }
+
+            .invoice-header p{
+                margin:4px 0;
+                font-size:15px;
+            }
+
+            .invoice-body{
+                padding:25px;
+            }
+
+            .invoice-title{
+                text-align:center;
+                color:#0077b6;
+                margin-bottom:20px;
+                font-size:24px;
+                font-weight:bold;
+            }
+
+            .grid{
+                display:grid;
+                grid-template-columns:1fr 1fr;
+                gap:16px;
+                margin-bottom:25px;
+            }
+
+            .box{
+                background:#f1fbff;
+                border:1px solid #d6f3ff;
+                border-radius:14px;
+                padding:16px;
+            }
+
+            .box h3{
+                margin:0 0 12px 0;
+                color:#0077b6;
+                font-size:18px;
+            }
+
+            .row{
+                padding:8px 0;
+                border-bottom:1px solid rgba(0,119,182,0.12);
+                font-size:15px;
+            }
+
+            .row:last-child{
+                border-bottom:none;
+            }
+
+            .total-box{
+                background:#e0f7ff;
+                border-left:6px solid #00b4d8;
+                padding:18px;
+                border-radius:12px;
+                margin-top:10px;
+            }
+
+            .total-box .amount{
+                font-size:28px;
+                font-weight:bold;
+                color:#023e8a;
+            }
+
+            .status-paid{
+                color:#2d6a4f;
+                font-weight:bold;
+            }
+
+            .status-unpaid{
+                color:#d62828;
+                font-weight:bold;
+            }
+
+            .footer{
+                text-align:center;
+                padding:20px;
+                color:#045a8d;
+                font-size:14px;
+            }
+
+            @media print{
+                body{
+                    background:white;
+                    padding:0;
+                }
+
+                .invoice{
+                    box-shadow:none;
+                    border:1px solid #bde7f7;
+                }
+            }
+        </style>
+        </head>
+        <body>
+            <div class="invoice">
+                <div class="invoice-header">
+                    <h1>Smart Building Water System</h1>
+                    <p>Water Monitoring and Billing Statement</p>
+                    <p>Date Issued: ${billData.billDate}</p>
+                </div>
+
+                <div class="invoice-body">
+                    <div class="invoice-title">Water Bill Invoice</div>
+
+                    <div class="grid">
+                        <div class="box">
+                            <h3>Customer Details</h3>
+                            <div class="row"><b>User Name:</b> ${billData.userName}</div>
+                            <div class="row"><b>Meter ID:</b> ${billData.meterId}</div>
+                            <div class="row"><b>Bill Date:</b> ${billData.billDate}</div>
+                        </div>
+
+                        <div class="box">
+                            <h3>Usage Details</h3>
+                            <div class="row"><b>Daily Usage:</b> ${billData.dailyUsage} L</div>
+                            <div class="row"><b>Monthly Usage:</b> ${billData.monthlyUsage} L</div>
+                            <div class="row"><b>Tariff Rate:</b> ₹${billData.tariffRate} / litre</div>
+                        </div>
+                    </div>
+
+                    <div class="total-box">
+                        <div class="row"><b>Bill Amount:</b> ₹${billData.billAmount}</div>
+                        <div class="row"><b>Remaining Amount:</b> ₹${billData.remainingAmount}</div>
+                        <div class="row"><b>Payment Status:</b> 
+                            <span class="${billData.paymentStatus === 'Paid' ? 'status-paid' : 'status-unpaid'}">
+                                ${billData.paymentStatus}
+                            </span>
+                        </div>
+                        <div style="margin-top:16px;">
+                            <div style="font-size:14px;color:#045a8d;">Total Payable</div>
+                            <div class="amount">₹${billData.remainingAmount}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="footer">
+                    This is a computer-generated water bill for Smart Building Water Monitoring and Billing System.
+                </div>
+            </div>
+
+            <script>
+                window.onload = function(){
+                    window.print();
+                }
+            <\/script>
+        </body>
+        </html>
+    `);
+
+    printWindow.document.close();
+}
+
+function saveToAdminDashboard(){
+    let users = JSON.parse(localStorage.getItem("waterUsers")) || [];
+
+    let existingUserIndex = users.findIndex(user => user.username === billData.userName);
+
+    if(existingUserIndex !== -1){
+        users[existingUserIndex].meterNo = billData.meterId;
+        users[existingUserIndex].date = billData.billDate;
+        users[existingUserIndex].dailyUsage = billData.dailyUsage;
+        users[existingUserIndex].monthlyUsage = billData.monthlyUsage;
+        users[existingUserIndex].bill = billData.billAmount;
+        users[existingUserIndex].remaining = billData.remainingAmount;
+        users[existingUserIndex].status = billData.paymentStatus;
+    }else{
+        users.push({
+            username: billData.userName,
+            meterNo: billData.meterId,
+            date: billData.billDate,
+            dailyUsage: billData.dailyUsage,
+            monthlyUsage: billData.monthlyUsage,
+            bill: billData.billAmount,
+            remaining: billData.remainingAmount,
+            status: billData.paymentStatus
+        });
+    }
+
+    localStorage.setItem("waterUsers", JSON.stringify(users));
+}
+</script>
+
+</body>
+</html>
